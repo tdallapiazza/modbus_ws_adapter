@@ -21,7 +21,7 @@ jobs:
       - name: Installer Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"   # MODIFIÉ : version fixée (avant : "3.x")
 
       - name: Installer Cairo (Linux)
         if: runner.os == 'Linux'
@@ -42,6 +42,11 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         shell: bash
 
+      # NOUVEAU : s'arrête avec un message clair si un fichier a une erreur de syntaxe
+      - name: Vérifier la syntaxe
+        run: python -m py_compile app.py devices.py opcua_server.py ws_server.py ws_data_handler.py
+        shell: bash
+
       # Adapte le chemin "plcPlayground_logo.svg" dans build_icons.py si le logo n'est pas à la racine.
       - name: Générer l'icône Windows (.ico)
         if: runner.os == 'Windows'
@@ -55,16 +60,16 @@ jobs:
           iconutil -c icns icon.iconset -o icon.icns
         shell: bash
 
-      # Adapte "app.py" au nom réel du fichier d'entrée de ton pont.
+      # MODIFIÉ : modules locaux déclarés, asyncua et cryptography embarqués en entier
       - name: Compiler l'exécutable
         run: |
-          OPTS="--onefile --paths . --hidden-import devices --hidden-import ws_server --hidden-import ws_data_handler --hidden-import opcua_server --collect-all asyncua"
+          OPTS="--onefile --paths . --hidden-import devices --hidden-import ws_server --hidden-import ws_data_handler --hidden-import opcua_server --collect-all asyncua --collect-all cryptography"
           if [ "$RUNNER_OS" == "Windows" ]; then
-            pyinstaller $OPTS --icon=icon.ico app.py
+            python -m PyInstaller $OPTS --icon=icon.ico app.py
           elif [ "$RUNNER_OS" == "macOS" ]; then
-            pyinstaller $OPTS --icon=icon.icns app.py
+            python -m PyInstaller $OPTS --icon=icon.icns app.py
           else
-            pyinstaller $OPTS app.py
+            python -m PyInstaller $OPTS app.py
           fi
         shell: bash
 
@@ -92,15 +97,4 @@ jobs:
       contents: write
     steps:
       - name: Télécharger tous les exécutables compilés
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
-      - name: Publier la release GitHub avec les exécutables
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.inputs.version }}
-          name: ${{ github.event.inputs.version }}
-          files: artifacts/**/*
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: actions/download-artifact@
