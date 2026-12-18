@@ -21,7 +21,7 @@ jobs:
       - name: Installer Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"   # MODIFIÉ : version fixée (avant : "3.x")
+          python-version: "3.12"
 
       - name: Installer Cairo (Linux)
         if: runner.os == 'Linux'
@@ -42,8 +42,7 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         shell: bash
 
-      # NOUVEAU : s'arrête avec un message clair si un fichier a une erreur de syntaxe
-      - name: Vérifier la syntaxe
+      - name: Vérifier la syntaxe des fichiers Python
         run: python -m py_compile app.py devices.py opcua_server.py ws_server.py ws_data_handler.py
         shell: bash
 
@@ -60,17 +59,21 @@ jobs:
           iconutil -c icns icon.iconset -o icon.icns
         shell: bash
 
-      # MODIFIÉ : modules locaux déclarés, asyncua et cryptography embarqués en entier
       - name: Compiler l'exécutable
         run: |
           OPTS="--onefile --paths . --hidden-import devices --hidden-import ws_server --hidden-import ws_data_handler --hidden-import opcua_server --collect-all asyncua --collect-all cryptography"
           if [ "$RUNNER_OS" == "Windows" ]; then
-            python -m PyInstaller $OPTS --icon=icon.ico app.py
+            python -m PyInstaller $OPTS --add-binary "$pythonLocation/python3.dll;." --icon=icon.ico app.py
           elif [ "$RUNNER_OS" == "macOS" ]; then
             python -m PyInstaller $OPTS --icon=icon.icns app.py
           else
             python -m PyInstaller $OPTS app.py
           fi
+        shell: bash
+
+      - name: Contenu de l'exe (Windows)
+        if: runner.os == 'Windows'
+        run: pyi-archive_viewer -l -r dist/app.exe | grep -i -E "python3|vcruntime|_rust" || true
         shell: bash
 
       - name: Renommer l'exécutable selon le système
