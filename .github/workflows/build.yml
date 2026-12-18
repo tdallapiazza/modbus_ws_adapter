@@ -58,12 +58,13 @@ jobs:
       # Adapte "app.py" au nom réel du fichier d'entrée de ton pont.
       - name: Compiler l'exécutable
         run: |
+          OPTS="--onefile --paths . --hidden-import devices --hidden-import ws_server --hidden-import ws_data_handler --hidden-import opcua_server --collect-all asyncua"
           if [ "$RUNNER_OS" == "Windows" ]; then
-            pyinstaller --onefile --icon=icon.ico app.py
+            pyinstaller $OPTS --icon=icon.ico app.py
           elif [ "$RUNNER_OS" == "macOS" ]; then
-            pyinstaller --onefile --icon=icon.icns app.py
+            pyinstaller $OPTS --icon=icon.icns app.py
           else
-            pyinstaller --onefile app.py
+            pyinstaller $OPTS app.py
           fi
         shell: bash
 
