@@ -97,4 +97,15 @@ jobs:
       contents: write
     steps:
       - name: Télécharger tous les exécutables compilés
-        uses: actions/download-artifact@
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publier la release GitHub avec les exécutables
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version }}
+          name: ${{ github.event.inputs.version }}
+          files: artifacts/**/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
