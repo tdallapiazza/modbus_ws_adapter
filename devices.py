@@ -104,4 +104,32 @@ class DeviceRegistry:
         DataBank) the first time a browser connects for this unit_id.
         Returns the existing device if one is already registered.
         """
-        if not (MIN_UNIT_ID <= unit_id
+        if not (MIN_UNIT_ID <= unit_id <= MAX_UNIT_ID):
+            raise ValueError(f"unit_id must be between {MIN_UNIT_ID} and {MAX_UNIT_ID}")
+
+        created = False
+        with self._lock:
+            device = self._devices.get(unit_id)
+            if device is None:
+                listener = (
+                    partial(self._on_bank_change, unit_id) if self._on_bank_change else None
+                )
+                device = Device(
+                    unit_id=unit_id,
+                    name=name or f"model-{unit_id}",
+                    data_bank=NotifyingDataBank(on_change=listener),
+                )
+                self._devices[unit_id] = device
+                created = True
+                logger.info("created simulated device unit_id=%d name=%r", unit_id, device.name)
+        # Outside the lock: the callback may take its time or call back into us.
+        if created and self._on_device_created is not None:
+            try:
+                self._on_device_created(device)
+            except Exception:
+                logger.exception("on_device_created callback failed")
+        return device
+
+    def __iter__(self):
+        with self._lock:
+            return iter(list(self._devices.values()))
