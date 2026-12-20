@@ -23,17 +23,27 @@ WS_PORT = 8765
 OPC_HOST = "0.0.0.0"
 OPC_PORT = 4860
 
-logging.basicConfig(level=logging.INFO)
-logging.getLogger("pyModbusTCP.server").setLevel(logging.DEBUG)
-
 logger = logging.getLogger(__name__)
+
+
+def setup_logging(verbose: bool) -> None:
+    """One line per request is far too much on a Windows console: printing
+    becomes the bottleneck and requests pile up. Detailed logs only with
+    --verbose."""
+    logging.basicConfig(level=logging.INFO if verbose else logging.WARNING)
+    logger.setLevel(logging.INFO)  # keep the start-up messages
+    logging.getLogger("opcua_server").setLevel(logging.INFO if verbose else logging.WARNING)
+    if verbose:
+        logging.getLogger("pyModbusTCP.server").setLevel(logging.DEBUG)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="PLC Playground bridge (Modbus TCP + WebSocket + OPC UA)")
     parser.add_argument("--opc-port", type=int, default=OPC_PORT, help=f"OPC UA TCP port (default {OPC_PORT})")
     parser.add_argument("--no-opc", action="store_true", help="do not start the OPC UA server")
+    parser.add_argument("--verbose", action="store_true", help="log every Modbus, WebSocket and OPC UA request")
     args = parser.parse_args()
+    setup_logging(args.verbose)
 
     opc = None if args.no_opc else OpcUaBridge(host=OPC_HOST, port=args.opc_port)
     registry = DeviceRegistry(
