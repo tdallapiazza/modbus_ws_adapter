@@ -207,9 +207,17 @@ class OpcUaBridge:
         self._cache[key] = self._convert(kind, raw)
         if vtype == ua.VariantType.Boolean:
             value = bool(raw)
-            ok = device.data_bank.set_coils(address, [value])
         else:
             value = int(round(float(raw))) & 0xFFFF
+        # Clients such as FluidSIM rewrite every output on each simulation step.
+        # An unchanged value must not reach the DataBank nor the browsers,
+        # otherwise every write is logged, echoed and queued for nothing.
+        current = getattr(device.data_bank, _GETTERS[kind])(address, 1)
+        if current and current[0] == value:
+            return
+        if vtype == ua.VariantType.Boolean:
+            ok = device.data_bank.set_coils(address, [value])
+        else:
             ok = device.data_bank.set_holding_registers(address, [value])
         if not ok:
             return
